@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  # ── PostgreSQL database ──────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB:       deca
+    ports:
+      - "5432:5432"
+    volumes:
+      - deca_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── DECA game server ─────────────────────────────────────────────────────
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@db:5432/deca
+      PORT:         3000
+      NODE_ENV:     development
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      # Mount source for live-reload in dev (remove in production)
+      - ./server.js:/app/server.js
+      - ./db.js:/app/db.js
+      - ./public:/app/public
+
+volumes:
+  deca_pgdata:
+    driver: local

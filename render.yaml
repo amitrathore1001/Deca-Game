@@ -1,0 +1,21 @@
+databases:
+  - name: deca-db
+    databaseName: deca
+    user: deca_user
+    plan: free
+
+services:
+  - type: web
+    name: deca-game
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: deca-db
+          property: connectionString
